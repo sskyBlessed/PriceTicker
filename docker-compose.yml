@@ -1,0 +1,71 @@
+version: "3.8"
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: Ticker
+    volumes:
+      - ./app:/backend/app
+      - ./scripts/start.sh:/start.sh
+      - ./alembic:/backend/alembic
+      - ./alembic.ini:/backend/alembic.ini
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    command:
+      - /bin/sh
+      - -c
+      - |
+        chmod +x /start.sh && /start.sh
+        
+    depends_on:
+      - db
+  db:
+    image: postgres:14.6-alpine
+    container_name: Tickerdb
+    hostname: Tickerdb
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    env_file:
+      - .env
+    expose:
+      - "5433"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+  
+  redis:
+    image: redis:7.2
+    container_name: TickerRedis
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - ./redis_data:/data
+    expose:
+      - "6379"
+
+  celery-worker:
+    build: .
+    container_name: TickerCeleryWorker
+    command: celery -A app.celery.config worker --loglevel=INFO --pool=solo
+    depends_on:
+      - redis
+    env_file:
+      - .env
+  celery-beat:
+    build: .
+    container_name: TickerCeleryBeat
+    command: celery -A app.celery.config beat --loglevel=INFO
+    depends_on:
+      - redis
+    env_file:
+      - .env
+
+
+volumes:
+  db-data:
+  redis_data:
