@@ -22,7 +22,7 @@ Backend-сервис для хранения и получения ценовы�
 ### 1️⃣ Клонирование репозитория
 
 ```bash
-git clone <gitlab-repo-url>
+git clone https://gitlab.com/sskyBlessed/PriceTicker.git
 cd backend
 ```
 
